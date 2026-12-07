@@ -36,6 +36,20 @@ describe('Journal', () => {
     expect(journal.since('c', 0)!.map(e => e.type)).toEqual(['message_start']);
   });
 
+  it('keeps the live reasoning with the streaming text, and forgets it when the reply ends', () => {
+    vi.useFakeTimers();
+    const journal = new Journal();
+    const seen: PanelEvent[] = [];
+    journal.subscribe('c', e => seen.push(e));
+    journal.emit('c', { type: 'message_start', id: 'm' });
+    journal.emit('c', { type: 'message_update', id: 'm', text: '', reasoning: 'Look at the table' });
+    vi.advanceTimersByTime(60);
+    expect(seen.at(-1)).toMatchObject({ type: 'message_update', text: '', reasoning: 'Look at the table' });
+    expect(journal.streaming('c')).toEqual({ id: 'm', text: '', reasoning: 'Look at the table' });
+    journal.emit('c', { type: 'agent_end', runId: 'r' });
+    expect(journal.streaming('c')).toBeUndefined();
+  });
+
   it('replays what a reconnecting panel missed, or asks for a snapshot when the window is gone', () => {
     const journal = new Journal();
     for (let i = 0; i < 305; i++) journal.emit('c', { type: 'turn_start', turn: i });

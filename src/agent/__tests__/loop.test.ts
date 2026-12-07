@@ -10,6 +10,8 @@ import { AgentLoop } from '../loop';
 import type { LoopOptions } from '../loop';
 import { toolsForRun } from '../tools';
 import { FakeHost, FakeLayer, failed, ok, receipt } from '../testing/fake-layer';
+import { REASONING_SHOWN } from '@src/ui/protocol';
+import type { AgentEvent } from '@src/ui/protocol';
 
 afterEach(async () => {
   await closeDb();
@@ -96,6 +98,19 @@ describe('the loop', () => {
     ]);
     const last = branch.at(-1) as EntryOf<'message'>;
     expect(last.message.parts[0]).toEqual({ type: 'text', text: 'All done.' });
+  });
+
+  it('shows the reasoning live, only its end when it is long, and never stores it', async () => {
+    const long = 'x'.repeat(REASONING_SHOWN + 10);
+    const events: AgentEvent[] = [];
+    const { c, loop } = await setup([{ thought: ['Look ', 'closely', long], ...done() }], new FakeLayer(), {
+      emit: e => events.push(e),
+    });
+    await loop.run();
+    const shown = events.flatMap(e => (e.type === 'message_update' && e.reasoning ? [e.reasoning] : []));
+    expect(shown.slice(0, 2)).toEqual(['Look ', 'Look closely']);
+    expect(shown[2]).toBe(`…${('Look closely' + long).slice(-REASONING_SHOWN)}`);
+    expect(JSON.stringify(await activeBranch(c.id))).not.toContain('Look closely');
   });
 
   it('stores when the run began with each reply, for the activity block', async () => {

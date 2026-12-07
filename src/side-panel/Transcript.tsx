@@ -4,7 +4,7 @@
 // the bottom, with a jump-to-latest arrow otherwise.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AttachmentRef, DisplayEntry, ToolRow } from '@src/ui/protocol';
+import type { AttachmentRef, DisplayEntry, StreamingReply, ToolRow } from '@src/ui/protocol';
 import { runRows } from '@src/ui/protocol';
 import { AttachmentChips } from './Composer';
 import { t, useLanguage } from '@src/ui/i18n';
@@ -76,7 +76,7 @@ export function Transcript({
   actions,
 }: {
   entries: DisplayEntry[];
-  streaming: { id: string; text: string } | null;
+  streaming: StreamingReply | null;
   /** Set while the run works: when it began, and whether it waits for the user's answer. */
   live?: { startedAt?: string; waiting: boolean };
   footer?: ReactNode;
@@ -139,11 +139,14 @@ export function Transcript({
               />
             </li>
           ) : null}
-          {pending?.text ? (
-            <li>
-              <div className="nb-answer">
-                <Markdown text={pending.text} />
-              </div>
+          {pending?.reasoning || pending?.text ? (
+            <li className="flex flex-col gap-2">
+              {pending.reasoning ? <Reasoning text={pending.reasoning} /> : null}
+              {pending.text ? (
+                <div className="nb-answer">
+                  <Markdown text={pending.text} />
+                </div>
+              ) : null}
             </li>
           ) : null}
         </ol>
@@ -232,7 +235,7 @@ function ItemView({
 }: {
   item: Item;
   now: number;
-  streaming: { id: string; text: string } | null;
+  streaming: StreamingReply | null;
   live?: { waiting: boolean };
   /** The run this block belongs to has stopped. */
   settled: boolean;
@@ -402,6 +405,26 @@ function UserMessage({
   );
 }
 
+/**
+ * The model's reasoning while the reply streams: open, its end in view, and closable. It is shown live only and goes
+ * when the reply is written; it is plain text, never Markdown.
+ */
+function Reasoning({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [text]);
+  return (
+    <details open className="rounded-md border border-nb-border text-xs" data-role="reasoning">
+      <summary className="cursor-pointer select-none px-2 py-1 text-nb-muted">{t('panel.reasoning')}</summary>
+      <div ref={box} className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words px-2 pb-2 text-nb-muted">
+        {text}
+      </div>
+    </details>
+  );
+}
+
 function RunView({
   item,
   now,
@@ -411,7 +434,7 @@ function RunView({
 }: {
   item: RunItem;
   now: number;
-  streaming: { id: string; text: string } | null;
+  streaming: StreamingReply | null;
   live?: { waiting: boolean };
   settled: boolean;
 }) {
@@ -435,9 +458,14 @@ function RunView({
       />
       {replies.map(r =>
         streaming?.id === r.id ? (
-          streaming.text ? (
-            <div key={r.id} className="nb-answer">
-              <Markdown text={streaming.text} />
+          streaming.reasoning || streaming.text ? (
+            <div key={r.id} className="flex flex-col gap-2">
+              {streaming.reasoning ? <Reasoning text={streaming.reasoning} /> : null}
+              {streaming.text ? (
+                <div className="nb-answer">
+                  <Markdown text={streaming.text} />
+                </div>
+              ) : null}
             </div>
           ) : null
         ) : r.text ? (

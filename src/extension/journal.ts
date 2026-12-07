@@ -2,7 +2,7 @@
 // it. A bounded window of recent events (without the streaming text updates) is kept in storage.session, so a panel
 // that reconnects with `sinceSeq` gets what it missed; the reply streaming now is kept apart and sent whole. Text
 // updates are coalesced to about 50 ms.
-import type { PanelEvent, PanelEventBody } from '@src/ui/protocol';
+import type { PanelEvent, PanelEventBody, StreamingReply } from '@src/ui/protocol';
 
 const WINDOW = 300;
 const COALESCE_MS = 50;
@@ -11,7 +11,7 @@ const PERSIST_MS = 250;
 interface ConversationJournal {
   seq: number;
   events: PanelEvent[];
-  streaming?: { id: string; text: string };
+  streaming?: StreamingReply;
   pendingUpdate?: ReturnType<typeof setTimeout>;
   persistTimer?: ReturnType<typeof setTimeout>;
   loaded: Promise<void>;
@@ -63,7 +63,7 @@ export class Journal {
     return this.#journal(conversationId).seq;
   }
 
-  streaming(conversationId: string): { id: string; text: string } | undefined {
+  streaming(conversationId: string): StreamingReply | undefined {
     return this.#journal(conversationId).streaming;
   }
 
@@ -79,12 +79,12 @@ export class Journal {
   emit(conversationId: string, body: PanelEventBody): void {
     const journal = this.#journal(conversationId);
     if (body.type === 'message_update') {
-      journal.streaming = { id: body.id, text: body.text };
+      journal.streaming = { id: body.id, text: body.text, ...(body.reasoning ? { reasoning: body.reasoning } : {}) };
       // Coalesced: the latest text goes out at most every 50 ms.
       journal.pendingUpdate ??= setTimeout(() => {
         journal.pendingUpdate = undefined;
         const current = journal.streaming;
-        if (current) this.#send(conversationId, { type: 'message_update', id: current.id, text: current.text }, false);
+        if (current) this.#send(conversationId, { type: 'message_update', ...current }, false);
       }, COALESCE_MS);
       return;
     }

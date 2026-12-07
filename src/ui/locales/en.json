@@ -76,6 +76,7 @@
   "panel.transcript": "Conversation",
   "panel.jumpToLatest": "Jump to latest",
   "panel.thinking": "Thinking…",
+  "panel.reasoning": "Thinking",
   "activity.working": "Working…",
   "activity.waiting": "Waiting for you…",
   "activity.worked": "Worked for {time}",

@@ -1,7 +1,8 @@
 // One streaming model call per turn, with no automatic tool execution: the loop runs the tools itself. Retries are
 // ours: rate limits, server errors and network failures get exponential backoff with jitter, honour Retry-After, and
 // stop after 3 attempts. Once text has streamed, an error ends the turn with a message rather than retrying (pi-ai's
-// model). The model's reasoning parts are read and discarded: no reasoning is stored or sent back.
+// model). The model's reasoning parts go only to `onReasoningDelta`, for the panel to show while the reply streams: no
+// reasoning is stored or sent back.
 import { jsonSchema, streamText, tool } from 'ai';
 import type { JSONSchema7, ModelMessage, ToolSet } from 'ai';
 import type { ChatModel } from './providers';
@@ -95,6 +96,8 @@ export interface TurnRequest {
   fallback?: false;
   signal?: AbortSignal;
   onTextDelta?: (delta: string) => void;
+  /** The model's reasoning as it streams, for display only. */
+  onReasoningDelta?: (delta: string) => void;
   retry?: RetryPolicy;
   /** For tests: how a retry waits. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -248,9 +251,10 @@ async function streamTurnNow(request: TurnRequest): Promise<TurnResult> {
             text += part.text;
             request.onTextDelta?.(part.text);
             break;
-          // Reasoning is discarded, but it has started the reply: an error after it is not retried.
+          // Reasoning is shown and then dropped, and it has started the reply: an error after it is not retried.
           case 'reasoning-delta':
             started = true;
+            request.onReasoningDelta?.(part.text);
             break;
           case 'tool-call': {
             started = true;

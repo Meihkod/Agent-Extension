@@ -7,6 +7,7 @@ import type { ModelMessage, ToolCallRequest, TurnResult } from '@src/llm';
 import { activeBranch, appendEntry, getEntries, newId, putEntry } from '@src/store/conversations';
 import type { Entry, EntryOf, GuardState, MessagePart, PermissionMode, RunStatus, Usage } from '@src/store/types';
 import { addUsage, ZERO_USAGE } from '@src/store/types';
+import { REASONING_SHOWN } from '@src/ui/protocol';
 import type { AgentEvent, ToolRow } from '@src/ui/protocol';
 import { contextChars, toModelMessages } from './context';
 import { browserState } from './header';
@@ -881,6 +882,10 @@ export class AgentLoop {
     const id = newId();
     emit({ type: 'message_start', id });
     let text = '';
+    // The reasoning so far, kept only to show it live; the panel gets its last REASONING_SHOWN characters.
+    let thought = '';
+    const shown = () =>
+      thought ? { reasoning: thought.length > REASONING_SHOWN ? `…${thought.slice(-REASONING_SHOWN)}` : thought } : {};
     const { reasoning, noneRetry } = turnEffort(model);
     const reply = await streamTurn({
       chat: model.chat,
@@ -893,7 +898,11 @@ export class AgentLoop {
       signal,
       onTextDelta: delta => {
         text += delta;
-        emit({ type: 'message_update', id, text });
+        emit({ type: 'message_update', id, text, ...shown() });
+      },
+      onReasoningDelta: delta => {
+        thought += delta;
+        emit({ type: 'message_update', id, text, ...shown() });
       },
     });
     learnFrom(model, reply);
