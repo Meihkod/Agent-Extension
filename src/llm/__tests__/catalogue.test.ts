@@ -96,6 +96,8 @@ const MATRIX: Array<[ProviderKind, string, string | null, ReasoningSupport | und
   ['openai', 'gpt-3.5-turbo', 'gpt-old', 'none', NOTHING],
   ['openai', 'unknown-model', null, undefined, UNKNOWN],
   ['openrouter', 'openai/gpt-oss-120b', 'gpt-oss-cloud', 'optional', ALL],
+  // V-LLM through VitaCode
+  ['vitacode', 'v-llm-v1-xlarge', 'v-llm', 'optional', ALL],
   ['openrouter', 'openai/gpt-next', 'openai-family', 'always', ALWAYS],
   // Google
   ['gemini', 'gemini-3-pro-preview', 'gemini-3-pro-preview', 'always', HIGH_FOR_MEDIUM],

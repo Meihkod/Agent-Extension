@@ -104,7 +104,9 @@ export async function readModelInfo(
     (body?.data as Json[] | undefined)?.find(m => m.id === modelName || m.name === modelName) ?? null;
   let record: Json | null = null;
   switch (kind) {
+    // V-LLM through VitaCode: the card's address and key are VitaCode's, never sent to another host.
     case 'openai':
+    case 'vitacode':
       return null;
     case 'bedrock': {
       // The list of foundation models, which listing models already reads, says what each model takes in. A profile
