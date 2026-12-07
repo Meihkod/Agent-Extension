@@ -33,6 +33,8 @@ To work, Nanobrowser sends data directly from your browser to the AI providers y
 - **Your model provider** (for example Anthropic, OpenAI, Google, OpenRouter, or a local server such as Ollama): your messages, your attachments, the content of the tabs the agent works in, and, for models that can see images, screenshots of those tabs.
 - **Your voice model provider** (OpenAI or Google), only if you turn on voice input: the audio of each recording. Recordings are not kept.
 
+With **V-LLM (through VitaCode)**, the model provider is V-LLM at `api.vita-uat.vsf.services`. The VitaCode server on your computer receives only requests for an access token, with the password you set for it; your messages and page content do not pass through it.
+
 How these providers handle your data is governed by their own privacy policies. If you use a local model, the data stays on your computer.
 
 ## API keys

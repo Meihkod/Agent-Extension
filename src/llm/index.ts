@@ -18,6 +18,8 @@ export type { CatalogueRow, ReasoningEffort, ReasoningSupport, WireEffort } from
 export * from './connection';
 export * from './model-info';
 export * from './transcribe';
+export { VITACODE_DEFAULT_ADDRESS, VitacodeError } from './vitacode';
+export type { VitacodeErrorCode } from './vitacode';
 export { ScriptedModel } from './scripted';
 export type { ScriptedReply, ScriptedCall } from './scripted';
 export type { ModelMessage } from 'ai';

@@ -54,8 +54,9 @@ No manifest change: `<all_urls>` already covers `http://127.0.0.1`.
 
 `createOpenAICompatible({ name: 'vitacode', baseURL: VLLM_BASE_URL, includeUsage: true, fetch: vitacodeFetch(...) })`, then
 `.chatModel(modelName)`. `transformRequestBody` copies `reasoning_effort` into
-`chat_template_kwargs.reasoning_effort`, which is how VitaCode sends it; the top-level field stays. Reasoning streams to
-the panel because this provider reads `reasoning`.
+`chat_template_kwargs.reasoning_effort`, which is how VitaCode sends it; the top-level field stays. This provider reads
+`reasoning`, but `streamTurn` discards reasoning for every provider today (`src/llm/stream.ts`); showing it live in
+the panel is a separate change.
 
 ### Other places that switch on the kind (as the Bedrock change did)
 
@@ -65,7 +66,7 @@ locales in English, Simplified and Traditional Chinese; `README.md` provider lis
 
 ## Errors
 
-Each is a typed error mapped to a message in all three UI languages:
+Each is a `VitacodeError` with a `code`. A run shows its English message, as it does every provider's errors; Settings maps the `code` to a message in all three UI languages:
 
 | Cause | Detected by | Message (English) |
 | --- | --- | --- |
