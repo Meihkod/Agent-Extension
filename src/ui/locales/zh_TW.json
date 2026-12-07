@@ -76,6 +76,7 @@
   "panel.transcript": "對話",
   "panel.jumpToLatest": "跳到最新",
   "panel.thinking": "正在思考…",
+  "panel.reasoning": "思考過程",
   "activity.working": "工作中…",
   "activity.waiting": "等待你的操作…",
   "activity.worked": "已工作 {time}",

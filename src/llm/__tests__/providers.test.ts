@@ -325,6 +325,7 @@ describe('vitacode', () => {
           .join('') + 'data: [DONE]\n\n';
       return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
     });
+    const thought: string[] = [];
     const result = await streamTurn({
       chat: createModel(
         { kind: 'vitacode', modelName: 'v-llm-v1-xlarge', apiKey: 'pw', baseUrl: 'http://127.0.0.1:47100' },
@@ -333,9 +334,12 @@ describe('vitacode', () => {
       system: 'You are a test.',
       messages: [{ role: 'user', content: 'ping' }],
       reasoning: 'high',
+      onReasoningDelta: delta => thought.push(delta),
     });
     expect(result.error).toBeUndefined();
     expect(result.text).toBe('pong');
+    // V-LLM's `reasoning` field reaches the panel's live view, and not the reply's text.
+    expect(thought.join('')).toBe('thinking');
     expect(calls[0]).toMatchObject({
       url: 'http://127.0.0.1:47100/auth/sso/refresh',
       auth: `Basic ${btoa('opencode:pw')}`,

@@ -7,6 +7,7 @@ import type {
   OpenPrompt,
   PanelEvent,
   ScopeTab,
+  StreamingReply,
   ToolRow,
 } from '@src/ui/protocol';
 
@@ -17,7 +18,7 @@ export interface PanelState {
   /** The conversation's live model and effort; null when it has none and the panel makes one. */
   live: LivePair | null;
   entries: DisplayEntry[];
-  streaming: { id: string; text: string } | null;
+  streaming: StreamingReply | null;
   status: RunStatus;
   reason?: string;
   /** When the latest run began: the live elapsed time of the activity block. */
@@ -96,7 +97,10 @@ export function reduce(state: PanelState, event: PanelEvent): PanelState {
     case 'message_start':
       return { ...state, streaming: { id: event.id, text: '' } };
     case 'message_update':
-      return { ...state, streaming: { id: event.id, text: event.text } };
+      return {
+        ...state,
+        streaming: { id: event.id, text: event.text, ...(event.reasoning ? { reasoning: event.reasoning } : {}) },
+      };
     case 'message_end':
       return {
         ...state,

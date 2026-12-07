@@ -172,6 +172,19 @@ export interface ScopeTab {
   origin: 'agent' | 'user' | 'start';
 }
 
+/**
+ * The reply streaming now: its text so far and, while the model reasons, the end of its reasoning (at most
+ * `REASONING_SHOWN` characters). The reasoning is shown live only: it is never stored or sent back to the model.
+ */
+export interface StreamingReply {
+  id: string;
+  text: string;
+  reasoning?: string;
+}
+
+/** The characters of reasoning sent to the panel: the latest ones, so a long reasoning stays cheap to send. */
+export const REASONING_SHOWN = 8_000;
+
 export type AgentEvent =
   | { type: 'agent_start'; runId: string }
   | { type: 'agent_end'; runId: string }
@@ -180,7 +193,7 @@ export type AgentEvent =
   /** A model reply begins streaming. */
   | { type: 'message_start'; id: string }
   /** The text so far of the streaming reply (deltas coalesced to about 50 ms). */
-  | { type: 'message_update'; id: string; text: string }
+  | { type: 'message_update'; id: string; text: string; reasoning?: string }
   /** An entry was written: the panel adds or replaces it by id. */
   | { type: 'message_end'; entry: DisplayEntry }
   | { type: 'tool_execution_start'; messageId: string; row: ToolRow }
@@ -210,7 +223,7 @@ export type PanelEventBody =
       queue: QueuedMessage[];
       prompts: OpenPrompt[];
       /** The reply streaming now, if any. */
-      streaming?: { id: string; text: string };
+      streaming?: StreamingReply;
       /** The live pair from `storage.session`; absent when there is none and the panel makes one. */
       live?: LivePair;
     }
