@@ -300,3 +300,52 @@ describe('helpers', () => {
     expect(openAICompatibleBaseUrl('openrouter', 'https://example.com/v1')).toBe('https://openrouter.ai/api/v1');
   });
 });
+
+describe('vitacode', () => {
+  it('gets a token from VitaCode, calls V-LLM with it, and sends the effort as VitaCode does', async () => {
+    const calls: Array<{ url: string; auth: string | null; body: Record<string, unknown> | null }> = [];
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({
+        url,
+        auth: new Headers(init?.headers).get('authorization'),
+        body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null,
+      });
+      if (url.endsWith('/auth/sso/refresh')) return Response.json({ access_token: 'tok', expires_at: 9e15 });
+      const chunk = (delta: unknown, finish: string | null = null) => ({
+        id: '1',
+        object: 'chat.completion.chunk',
+        created: 0,
+        model: 'v-llm-v1-xlarge',
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      });
+      const body =
+        [chunk({ role: 'assistant', reasoning: 'thinking' }), chunk({ content: 'pong' }), chunk({}, 'stop')]
+          .map(c => `data: ${JSON.stringify(c)}\n\n`)
+          .join('') + 'data: [DONE]\n\n';
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    });
+    const result = await streamTurn({
+      chat: createModel(
+        { kind: 'vitacode', modelName: 'v-llm-v1-xlarge', apiKey: 'pw', baseUrl: 'http://127.0.0.1:47100' },
+        { fetch },
+      ),
+      system: 'You are a test.',
+      messages: [{ role: 'user', content: 'ping' }],
+      reasoning: 'high',
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.text).toBe('pong');
+    expect(calls[0]).toMatchObject({
+      url: 'http://127.0.0.1:47100/auth/sso/refresh',
+      auth: `Basic ${btoa('opencode:pw')}`,
+    });
+    expect(calls[1]!.url).toBe('https://api.vita-uat.vsf.services/suite/ai/code/v1/chat/completions');
+    expect(calls[1]!.auth).toBe('Bearer tok');
+    expect(calls[1]!.body).toMatchObject({
+      model: 'v-llm-v1-xlarge',
+      reasoning_effort: 'high',
+      chat_template_kwargs: { reasoning_effort: 'high' },
+    });
+  });
+});

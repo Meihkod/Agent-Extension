@@ -14,6 +14,7 @@ import {
 } from './providers';
 import type { CreateModelOptions, ModelSpec, ProviderKind } from './providers';
 import { isOriginRefused } from './errors';
+import { VITACODE_DEFAULT_ADDRESS, vitacodeToken, VLLM_BASE_URL } from './vitacode';
 import { refusesImages, refusesReasoning, streamTurn } from './stream';
 import type { TurnRequest, TurnResult } from './stream';
 import type { LearntFacts } from './profiles';
@@ -363,6 +364,13 @@ export async function listModels(
     }
     case 'bedrock': {
       entries = await bedrockEntries(spec, fetchFn);
+      break;
+    }
+    case 'vitacode': {
+      const address = spec.baseUrl?.trim() || VITACODE_DEFAULT_ADDRESS;
+      const { token } = await vitacodeToken(address, spec.apiKey ?? '', fetchFn);
+      const body = await get(`${VLLM_BASE_URL}/models`, { authorization: `Bearer ${token}` });
+      entries = ((body.data as ListEntry[]) ?? []).map((m): [string, ListEntry] => [String(m.id), m]);
       break;
     }
     default: {

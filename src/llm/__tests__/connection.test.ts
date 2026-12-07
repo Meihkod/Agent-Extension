@@ -669,3 +669,32 @@ describe('NOT_CHAT', () => {
       expect(NOT_CHAT.test(name), name).toBe(false);
   });
 });
+
+describe('listModels on V-LLM through VitaCode', () => {
+  it('lists the models with a token from VitaCode', async () => {
+    const fetchFn = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith('/auth/sso/refresh')
+        ? Response.json({ access_token: 'tok', expires_at: 9e15 })
+        : Response.json({
+            data: [
+              { id: 'v-llm-v1-xlarge', created: 0 },
+              { id: 'v-llm-v1-medium', created: 0 },
+            ],
+          }),
+    );
+    const list = await listModels({ kind: 'vitacode', apiKey: 'pw', baseUrl: 'http://127.0.0.1:47100' }, fetchFn);
+    expect(list.models.sort()).toEqual(['v-llm-v1-medium', 'v-llm-v1-xlarge']);
+    const [url, init] = fetchFn.mock.calls[1] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.vita-uat.vsf.services/suite/ai/code/v1/models');
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer tok');
+  });
+
+  it('says VitaCode is not running when it cannot be reached', async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(
+      listModels({ kind: 'vitacode', apiKey: 'pw', baseUrl: 'http://127.0.0.1:47100' }, fetchFn),
+    ).rejects.toMatchObject({ code: 'vitacode-unreachable' });
+  });
+});

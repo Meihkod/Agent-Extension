@@ -5,10 +5,20 @@ import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
+import { tokenSource, VITACODE_DEFAULT_ADDRESS, vitacodeFetch, VLLM_BASE_URL } from './vitacode';
 
 export type ProviderKind =
-  'anthropic' | 'openai' | 'gemini' | 'openai-compatible' | 'ollama' | 'lmstudio' | 'openrouter' | 'bedrock';
+  | 'anthropic'
+  | 'openai'
+  | 'gemini'
+  | 'openai-compatible'
+  | 'ollama'
+  | 'lmstudio'
+  | 'openrouter'
+  | 'bedrock'
+  | 'vitacode';
 
 /** Everything needed to call one model. The key is passed in; src/llm never reads storage. */
 export interface ModelSpec {
@@ -211,6 +221,22 @@ export function createModel(spec: ModelSpec, options: CreateModelOptions = {}): 
         fetch: redactingFetch(apiKey, fetch),
       });
       return { spec, model: bedrock(modelName) };
+    }
+    case 'vitacode': {
+      // V-LLM through VitaCode: the key is the VitaCode server's password, and the token comes from that server.
+      const source = tokenSource(spec.baseUrl?.trim() || VITACODE_DEFAULT_ADDRESS, apiKey ?? '', fetch);
+      const vllm = createOpenAICompatible({
+        name: 'vitacode',
+        baseURL: VLLM_BASE_URL,
+        includeUsage: true,
+        fetch: vitacodeFetch(source, fetch),
+        // VitaCode sends the effort in the chat template's arguments; the top-level field is kept.
+        transformRequestBody: body =>
+          typeof body.reasoning_effort === 'string'
+            ? { ...body, chat_template_kwargs: { reasoning_effort: body.reasoning_effort } }
+            : body,
+      });
+      return { spec, model: vllm.chatModel(modelName) };
     }
     default: {
       // Ollama, LM Studio, OpenRouter and any other OpenAI-compatible server: chat completions at the base URL.

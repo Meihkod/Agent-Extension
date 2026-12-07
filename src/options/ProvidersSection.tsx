@@ -3,7 +3,7 @@
 // src/llm from this page; settings are written through chrome.storage, with no worker command.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { listModels, MAX_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW } from '@src/llm';
+import { listModels, MAX_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW, VITACODE_DEFAULT_ADDRESS } from '@src/llm';
 import type { ConnectionResult, ModelList, ProviderKind } from '@src/llm';
 import type { ReasoningEffort } from '@src/llm/catalogue';
 import {
@@ -47,6 +47,7 @@ export const KINDS: KindInfo[] = [
   { kind: 'gemini', label: 'Google Gemini', needsKey: true, keyUrl: 'https://aistudio.google.com/apikey' },
   { kind: 'openrouter', label: 'OpenRouter', needsKey: true },
   { kind: 'bedrock', label: 'AWS Bedrock', needsKey: true, baseUrl: 'us-east-1' },
+  { kind: 'vitacode', label: 'V-LLM (VitaCode)', needsKey: true, baseUrl: VITACODE_DEFAULT_ADDRESS },
   { kind: 'ollama', label: 'Ollama', needsKey: false, baseUrl: 'http://localhost:11434' },
   { kind: 'lmstudio', label: 'LM Studio', needsKey: false, baseUrl: 'http://localhost:1234' },
   { kind: 'openai-compatible', label: 'OpenAI-compatible', needsKey: false, baseUrl: '' },
@@ -501,7 +502,18 @@ function ProviderItem({ provider }: { provider: ProviderConfig }) {
   // The base URL as it was when its field was entered, to test again on leaving it changed.
   const urlAtFocus = useRef<string | null>(null);
 
-  const keyLabel = needsKey(provider) ? t('models.apiKey') : t('models.apiKeyOptional');
+  const addressLabel =
+    provider.kind === 'bedrock'
+      ? t('models.region')
+      : provider.kind === 'vitacode'
+        ? t('models.vitacodeAddress')
+        : t('models.baseUrl');
+  const keyLabel =
+    provider.kind === 'vitacode'
+      ? t('models.vitacodePassword')
+      : needsKey(provider)
+        ? t('models.apiKey')
+        : t('models.apiKeyOptional');
   const problems = provider.models.flatMap(m => {
     const r = results[m.name];
     return r && !(r.ok && r.toolCalling) ? [{ name: m.name, result: r }] : [];
@@ -567,13 +579,16 @@ function ProviderItem({ provider }: { provider: ProviderConfig }) {
             {provider.kind === 'bedrock' ? (
               <span className="text-sm text-nb-muted">{t('models.bedrockKey')}</span>
             ) : null}
+            {provider.kind === 'vitacode' ? (
+              <span className="text-sm text-nb-muted">{t('models.vitacodeHint')}</span>
+            ) : null}
             {keyUrl && !key ? <KeyLink href={keyUrl} /> : null}
           </Line>
         ) : null}
-        {local || provider.kind === 'bedrock' ? (
-          <Line label={provider.kind === 'bedrock' ? t('models.region') : t('models.baseUrl')}>
+        {local || provider.kind === 'bedrock' || provider.kind === 'vitacode' ? (
+          <Line label={addressLabel}>
             <Input
-              aria-label={provider.kind === 'bedrock' ? t('models.region') : t('models.baseUrl')}
+              aria-label={addressLabel}
               className="w-full sm:max-w-sm"
               value={provider.baseUrl ?? ''}
               placeholder={provider.kind === 'bedrock' ? 'us-east-1' : info.baseUrl || 'http://localhost:8000/v1'}

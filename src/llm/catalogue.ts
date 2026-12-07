@@ -193,6 +193,8 @@ export const rows: CatalogueRow[] = [
   { id: 'gemma3', match: /^gemma3/i, ...local(32_768, true), reasoning: 'none', checked: D, source: UNCHECKED },
   { id: 'llama3', match: /^llama3\.[123]/i, ...local(32_768), reasoning: 'none', checked: D, source: UNCHECKED },
   { id: 'mistral-local', match: /^(mistral|ministral|devstral)/i, kinds: LOCAL, ...local(32_768), reasoning: 'none', checked: D, source: UNCHECKED },
+  // V-LLM through VitaCode: VitaCode's GET /api/model for vitacode-api-v2
+  { id: 'v-llm', match: /^v-llm-/, kinds: ['vitacode'], ...cloud(1_048_576), reasoning: 'optional', checked: '2026-12-07', source: 'VitaCode GET /api/model (limit.context 1048576, input text and image, variants low to high)' },
   // The families of the cloud vendors whose rows are above only for some models
   { id: 'qwen-family', match: /^qwen/i, family: true, ...cloud(1_000_000), reasoning: 'always', checked: D, source: FAMILY },
   { id: 'mistral-family', match: /^(mistral|magistral|ministral|devstral|codestral|pixtral)-/i, family: true, ...cloud(128_000), reasoning: 'always', checked: D, source: FAMILY },

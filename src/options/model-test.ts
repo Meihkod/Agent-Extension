@@ -20,7 +20,11 @@ export interface ModelTest {
  * a plain line when the provider refused the key (401), else the provider's own reason.
  */
 export function listProblem(error: unknown, local: boolean): { message: string; originRefused: boolean } {
-  const e = error as Error & { status?: number; originRefused?: boolean };
+  const e = error as Error & { status?: number; originRefused?: boolean; code?: string };
+  // V-LLM through VitaCode: the VitaCode server's own problems, in the UI language.
+  if (e.code === 'vitacode-unreachable') return { originRefused: false, message: t('models.vitacode.unreachable') };
+  if (e.code === 'vitacode-password') return { originRefused: false, message: t('models.vitacode.password') };
+  if (e.code === 'vitacode-signin') return { originRefused: false, message: t('models.vitacode.signin') };
   return { originRefused: !!e.originRefused && local, message: e.status === 401 ? t('models.keyRefused') : e.message };
 }
 
